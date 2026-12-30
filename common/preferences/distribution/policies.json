@@ -1,0 +1,144 @@
+{
+  "policies": {
+    "AIControls": {
+      "Default": {
+        "Value": "blocked",
+        "Locked": true
+      }
+    },
+    "AppUpdateURL": "http://127.0.0.1/",
+    "CaptivePortal": false,
+    "Certificates": {
+      "ImportEnterpriseRoots": false
+    },
+    "DNSOverHTTPS": {
+      "Enabled": false,
+      "Locked": true
+    },
+    "DisableAppUpdate": true,
+    "DisableFeedbackCommands": true,
+    "DisableFirefoxAccounts": true,
+    "DisableFirefoxScreenshots": true,
+    "DisableFirefoxStudies": true,
+    "DisablePasswordReveal": true,
+    "DisablePocket": true,
+    "DisableProfileImport": true,
+    "DisableProfileRefresh": true,
+    "DisableRemoteImprovements": true,
+    "DisableRemoteSettingsAndAcceptSecurityConsequences": true,
+    "DisableSafeMode": true,
+    "DisableSetDesktopBackground": true,
+    "DisableSystemAddonUpdate": true,
+    "DisableTelemetry": true,
+    "DontCheckDefaultBrowser": true,
+    "ExtensionUpdate": false,
+    "Extensions": {
+      "Locked": [
+        "{73a6fe31-595d-460b-a920-fcc0f8843232}"
+      ]
+    },
+    "FirefoxHome": {
+      "Highlights": false,
+      "Pocket": false,
+      "Search": true,
+      "Snippets": false,
+      "TopSites": true,
+      "SponsoredTopSites": false,
+      "SponsoredPocket": false,
+      "Stories": false,
+      "SponsoredStories": false,
+      "Weather": false,
+      "Locked": true
+    },
+    "GenerativeAI": {
+      "Enabled": false,
+      "Locked": true
+    },
+    "IPProtectionAvailable": false,
+    "NetworkPrediction": false,
+    "NoDefaultBookmarks": true,
+    "OfferToSaveLoginsDefault": false,
+    "OverrideFirstRunPage": "http://i2pd.i2p/",
+    "OverridePostUpdatePage": "",
+    "Permissions": {
+      "Camera": {
+        "BlockNewRequests": true
+      },
+      "Location": {
+        "BlockNewRequests": true
+      },
+      "Microphone": {
+        "BlockNewRequests": true
+      }
+    },
+    "PopupBlocking": {
+      "Default": true
+    },
+    "Preferences": {
+      "browser.cache.disk.enable": true,
+      "browser.fixup.dns_first_for_single_words": false,
+      "browser.search.update": false,
+      "browser.tabs.warnOnClose": false,
+      "browser.urlbar.suggest.bookmark": true,
+      "browser.urlbar.suggest.history": true,
+      "browser.urlbar.suggest.openpage": true,
+      "datareporting.policy.dataSubmissionPolicyBypassNotification": true,
+      "dom.disable_window_flip": true,
+      "dom.disable_window_move_resize": true,
+      "dom.event.contextmenu.enabled": false,
+      "network.IDN_show_punycode": true,
+      "network.dns.disableIPv6": true,
+      "places.history.enabled": true
+    },
+    "PromptForDownloadLocation": true,
+    "Proxy": {
+      "AutoLogin": true,
+      "HTTPProxy": "127.0.0.1:4444",
+      "Mode": "manual",
+      "SOCKSVersion": 5,
+      "SSLProxy": "127.0.0.1:4444",
+      "UseHTTPProxyForAllProtocols": false,
+      "UseProxyForDNS": true
+    },
+    "SearchBar": "unified",
+    "SearchEngines": {
+      "Add": [
+        {
+          "Name": "YaCy 'legwork'",
+          "Description": "YaCy search on legwork.i2p",
+          "Method": "GET",
+          "URLTemplate": "http://legwork.i2p/yacysearch.html?query={searchTerms}&nav=all&resource=global"
+        }
+      ],
+      "Default": "YaCy 'legwork'",
+      "Remove": [
+        "Google",
+        "Bing",
+        "DuckDuckGo",
+        "Perplexity",
+        "Amazon.com",
+        "eBay",
+        "Wikipedia (en)",
+        "Википедия (ru)",
+        "Яндекс"
+      ]
+    },
+    "SearchSuggestEnabled": false,
+    "SupportMenu": {
+      "Title": "Ilita IRC",
+      "URL": "http://irc.r4sas.i2p/?nick=WebClient...&channels=dev%2Cen%2Cru&prompt=1&uio=OT10cnVlde"
+    },
+    "TranslateEnabled": false,
+    "UserMessaging": {
+      "WhatsNew": false,
+      "ExtensionRecommendations": false,
+      "FeatureRecommendations": false,
+      "UrlbarInterventions": false,
+      "SkipOnboarding": true,
+      "MoreFromMozilla": false,
+      "FirefoxLabs": false,
+      "Locked": true
+    },
+    "VisualSearchEnabled": false
+  }
+}

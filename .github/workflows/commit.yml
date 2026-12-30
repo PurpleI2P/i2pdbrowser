@@ -21,12 +21,12 @@ jobs:
     - name: Packing Linux
       run: |
         cd linux
-        tar -czf ../I2PdBrowserPortable_${{ steps.commit.outputs.short }}-linux.tar.gz *
+        tar -czf ../I2PdBrowserPortable_${{ steps.commit.outputs.short }}-linux.tar.gz * -C .. common
 
     - name: Packing MacOS
       run: |
         cd macos
-        tar -czf ../I2PdBrowserPortable_${{ steps.commit.outputs.short }}-macos.tar.gz *
+        tar -czf ../I2PdBrowserPortable_${{ steps.commit.outputs.short }}-macos.tar.gz * -C .. common
 
     - name: Upload Linux archive
       uses: actions/upload-artifact@v4
@@ -56,6 +56,9 @@ jobs:
       run: |
         cd windows
         7z.exe a -tzip -mx=6 -- ..\I2PdBrowserPortable_${{ steps.commit.outputs.short }}-windows.zip *
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        cd ..
+        7z.exe a -tzip -mx=6 -- I2PdBrowserPortable_${{ steps.commit.outputs.short }}-windows.zip common
 
     - name: Upload Windows archive
       uses: actions/upload-artifact@v4

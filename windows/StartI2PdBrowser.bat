@@ -6,6 +6,12 @@ REM See full license text in LICENSE file at top of project tree
 title Starting I2Pd Browser
 setlocal enableextensions
 
+REM Messages in this file are in CP866, previous code page is restored on exit
+set "oldcp="
+for /f "tokens=2 delims=:." %%a in ('chcp') do set "oldcp=%%a"
+if defined oldcp set "oldcp=%oldcp: =%"
+chcp 866 >nul
+
 set $pause=ping.exe 0.0.0.0 -n
 ver| find "6." >nul && set $pause=timeout.exe /t
 ver| find "10.">nul && set $pause=timeout.exe /t
@@ -14,6 +20,8 @@ set CURL=%~dp0build\curl.exe
 set fire=firefox.exe
 set port=FirefoxPortable.exe
 set i2pd=i2pd.exe
+
+call :GET_LOCALE
 
 :building
 cd /d "%$cd%"
@@ -66,7 +74,16 @@ cd Firefox
 start "" "%port%"
 cd %$cd%
 %$pause% 5
+if defined oldcp chcp %oldcp% >nul
 exit /b 0
+
+REM Language is taken from the regional format of the current user
+:GET_LOCALE
+set "locale=en-US"
+set "sysloc="
+for /f "tokens=3" %%a in ('reg query "HKCU\Control Panel\International" /v LocaleName 2^>nul ^| find "REG_SZ"') do set "sysloc=%%a"
+if /i "%sysloc:~0,2%"=="ru" set "locale=ru"
+goto :eof
 
 :check_requirements
 	if not exist Firefox ( echo Firefox not found... && exit /b 1 )

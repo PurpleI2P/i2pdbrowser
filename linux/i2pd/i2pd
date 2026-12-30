@@ -1,19 +1,39 @@
 #!/bin/sh
 
-# Copyright (c) 2013-2019, The PurpleI2P Project
+# Copyright (c) 2013-2026, The PurpleI2P Project
 # This file is part of Purple i2pd project and licensed under BSD3
 # See full license text in LICENSE file at top of project tree
 
-arch=$(uname -m)
+cd "$(dirname "$0")" || exit 1
 
-screenfind=$(which screen)
-if [ -z $screenfind ]; then
-		echo "Can't find 'screen' installed. That script needs it!";
-		exit 1;
+if ! command -v screen > /dev/null 2>&1; then
+	echo "Can't find 'screen' installed. That script needs it!"
+	exit 1
 fi
 
-if [ $arch = "x86_64" ]; then
-	screen -Adm -S i2pd ./i2pd-amd64 --datadir=.
+# i2pd is often already running as a system service
+if curl -s -o /dev/null --noproxy '*' --max-time 3 http://127.0.0.1:4444/; then
+	echo "HTTP proxy on 127.0.0.1:4444 is already running, nothing to start."
+	exit 0
+fi
+
+arch=$(uname -m)
+[ "$arch" = "amd64" ] && arch="x86_64"
+
+if [ -x "./i2pd-$arch" ]; then
+	# Portable binary, placed here by user
+	if [ ! -f i2pd.conf ]; then
+		echo "Can't find i2pd.conf. Run './build' from 'build' folder first."
+		exit 1
+	fi
+	screen -Adm -S i2pd "./i2pd-$arch" --datadir=.
+elif command -v i2pd > /dev/null 2>&1; then
+	# Packages confine i2pd with AppArmor, so it can use only its default ~/.i2pd directory
+	set -- --reseed.verify=true
+	[ -d /usr/share/i2pd/certificates ] && set -- "$@" --certsdir=/usr/share/i2pd/certificates
+	screen -Adm -S i2pd "$(command -v i2pd)" "$@"
 else
-	screen -Adm -S i2pd ./i2pd-i386 --datadir=.
+	echo "Can't find i2pd. Install it from your distribution or from https://github.com/PurpleI2P/i2pd/releases"
+	echo "You can also place a binary for your system here as 'i2pd-$arch'."
+	exit 1
 fi

@@ -1,124 +1,146 @@
 #!/bin/sh
 
-# Copyright (c) 2013-2024, The PurpleI2P Project
+# Copyright (c) 2013-2026, The PurpleI2P Project
 # This file is part of Purple I2P project and licensed under BSD3
 # See full license text in LICENSE file at top of project tree
 
 dir=${0%/*}
 if [ "$dir" = "$0" ]; then
-  dir="."
+	dir="."
 fi
-cd $dir
+cd "$dir" || exit 1
 
 arch=$(uname -m)
-language=$(echo $LANG | cut -c-5 | sed s/_/-/g)
-version="115.20.0esr"
+version="153.9.0esr"
 application="firefox"
 ftpmirror="https://ftp.mozilla.org/pub/$application/releases/$version"
+amo="https://addons.mozilla.org/firefox/downloads/file"
+extensions="../browser/browser/extensions"
 
-if [ "$arch" = "amd64" ]; then # OpenBSD (and maybe FreeBSD) returns amd64 as architecture instead x86_64
-	arch=x86_64
-fi
-
-curlfind=$(which curl)
-if [ -z $curlfind ]; then
-	echo "'cURL' does not seem to be installed. The script needs it!"
+die() {
+	echo "[Error] $1"
 	exit 1
+}
+
+# download <output file> <url>
+download() {
+	curl -L -f -# --retry 3 -o "$1" "$2" || die "Can't download $2. Check your internet connectivity."
+}
+
+# verify <file> <sha256|sha512> <expected hash>
+verify() {
+	actual=$("${2}sum" "$1" | cut -d' ' -f1)
+	if [ -z "$3" ] || [ "$actual" != "$3" ]; then
+		rm -f "$1"
+		die "Checksum verification of $1 failed!"
+	fi
+	echo "Checksum correct."
+}
+
+# mozilla_sum <path in release directory>
+mozilla_sum() {
+	awk -v path="$1" 'substr($0, 131) == path { print $1 }' SHA512SUMS
+}
+
+# Configuration shared by all systems: next to "build" in release archives,
+# in the top directory of the repository otherwise
+if [ -d ../common ]; then
+	common="../common"
+else
+	common="../../common"
 fi
+[ -f "$common/preferences/i2pdbrowser.cfg" ] || die "Can't find directory 'common' with configuration files. Download the whole repository or a release archive."
+
+for tool in curl tar xz awk sha256sum sha512sum; do
+	command -v "$tool" > /dev/null 2>&1 || die "'$tool' does not seem to be installed. The script needs it!"
+done
+
+case "$arch" in
+	x86_64|amd64) arch="x86_64" ;; # BSD systems return amd64
+	aarch64|arm64) arch="aarch64" ;;
+	*) die "Mozilla does not provide Firefox $version for '$arch'." ;;
+esac
 
 # We support only English (US) and Russian
-if [ "$language" != "ru" ]; then
-	language="en-US"
-fi
+case "${LC_ALL:-${LC_MESSAGES:-$LANG}}" in
+	ru*) language="ru" ;;
+	*) language="en-US" ;;
+esac
 
-echo "This script is preparing $application $version for use with I2Pd"
+[ -e ../browser ] && die "Directory 'browser' already exists. Move it away (it contains your profile) and run the script again."
 
-file="$application-$version.tar.bz2"
+echo "This script is preparing $application $version ($language, $arch) for use with I2Pd"
+
+file="$application-$version.tar.xz"
 filepath="linux-$arch/$language/$file"
 
+echo "Downloading checksum file..."
+download SHA512SUMS "$ftpmirror/SHA512SUMS"
+
 echo "Downloading $application..."
-curl -L -f -# -O $ftpmirror/$filepath
-if [ $? -ne 0 ]; then # Not found error, trying to cut language variable
-	echo "[TRY 2] I'll try downloading Firefox with shorter language code"
-	language=$(echo $language | cut -c-2)
-	# re-create variable with cutted lang
-	filepath="linux-$arch/$language/$file"
-	curl -L -f -# -O $ftpmirror/$filepath
-	if [ $? -ne 0 ]; then # Not found error, trying to download english version
-		echo "[TRY 3] I'll try downloading Firefox with the English language code"
-		language="en_US"
-		# re-create lang variable
-		filepath="linux-$arch/$language/$file"
-		curl -L -f -# -O $ftpmirror/$filepath
-		if [ $? -ne 0 ]; then # After that i can say only that user haven't internet connection
-			echo "[Error] Can't download file. Check your internet connectivity."
-			exit 1
-		fi
-	fi
-fi
-
-if [ ! -f $file ]; then
-	echo "[Error] Can't find downloaded file. Does it really exist?"
-	exit 1
-fi
-
-echo "Downloading checksum file and checking SHA512 checksum"
-curl -L -f -# -O $ftpmirror/SHA512SUMS
-recv_sum=$(grep "$filepath" SHA512SUMS | cut -c-128)
-file_sum=$(sha512sum $file | cut -c-128)
-if [ $recv_sum != $file_sum ]; then
-	echo "[Error] File checksum failed!"
-	exit 1
-else
-	echo "Checksum correct."
-	rm SHA512SUMS
-fi
+download "$file" "$ftpmirror/$filepath"
+verify "$file" sha512 "$(mozilla_sum "$filepath")"
 
 echo "Extracting archive, please wait..."
-tar xfj $file
-rm $file
-mv $application ../browser
+tar xJf "$file" || die "Can't extract $file"
+rm "$file"
+mv "$application" ../browser || die "Can't move $application to ../browser"
 mkdir ../browser/data
 
 # Deleting some not needed files
-rm ../browser/crashreporter*
-rm ../browser/minidump-analyzer
-rm ../browser/pingsender
-rm ../browser/precomplete
-rm ../browser/removed-files
-rm ../browser/update*
-rm ../browser/Throbber-small.gif
-rm ../browser/browser/crashreporter-override.ini
-rm ../browser/browser/features/formautofill@mozilla.org.xpi
-rm ../browser/browser/features/screenshots@mozilla.org.xpi
-rm -r ../browser/icons
+rm -f ../browser/crashhelper
+rm -f ../browser/crashreporter*
+rm -f ../browser/pingsender
+rm -f ../browser/precomplete
+rm -f ../browser/removed-files
+rm -f ../browser/update*
+rm -rf ../browser/icons
 # And edit some places
 sed -i 's/Enabled=1/Enabled=0/g' ../browser/application.ini
 sed -i 's/ServerURL=.*/ServerURL=-/' ../browser/application.ini
 # Done!
 
 echo "Downloading language packs..."
-mkdir ../browser/browser/extensions
-curl -L -f -# -o ../browser/browser/extensions/langpack-ru@firefox.mozilla.org.xpi https://addons.mozilla.org/firefox/downloads/file/4144376/russian_ru_language_pack-115.0.20230726.201356.xpi
-curl -L -f -# -o ../browser/browser/extensions/ruspell-wiktionary@addons.mozilla.org.xpi https://addons.mozilla.org/firefox/downloads/file/4215701/2696307-1.77.xpi
-curl -L -f -# -o ../browser/browser/extensions/langpack-en-US@firefox.mozilla.org.xpi https://addons.mozilla.org/firefox/downloads/file/4144407/english_us_language_pack-115.0.20230726.201356.xpi
-curl -L -f -# -o ../browser/browser/extensions/en-US@dictionaries.addons.mozilla.org.xpi https://addons.mozilla.org/firefox/downloads/file/4175230/us_english_dictionary-115.0.xpi
+mkdir -p "$extensions"
+for lang in ru en-US; do
+	xpi="$extensions/langpack-$lang@firefox.mozilla.org.xpi"
+	download "$xpi" "$ftpmirror/linux-$arch/xpi/$lang.xpi"
+	verify "$xpi" sha512 "$(mozilla_sum "linux-$arch/xpi/$lang.xpi")"
+done
+rm SHA512SUMS
+
+echo "Downloading dictionaries..."
+xpi="$extensions/ruspell-wiktionary@addons.mozilla.org.xpi"
+download "$xpi" "$amo/5470545/2696307-1.130.xpi"
+verify "$xpi" sha256 15b0f67f327f652e0d45c497e061a8861b5b25b42e54e3b966d9fe56306c314f
+xpi="$extensions/en-US@dictionaries.addons.mozilla.org.xpi"
+download "$xpi" "$amo/4270216/united_states_english_spellche-8.1.2resigned1.xpi"
+verify "$xpi" sha256 d701992d222a96ae30cac0d6ed43a2fa471ca1d33e661b6d27955ac0243053f7
 
 echo "Downloading NoScript extension..."
-curl -L -f -# -o ../browser/browser/extensions/{73a6fe31-595d-460b-a920-fcc0f8843232}.xpi https://addons.mozilla.org/firefox/downloads/file/4411102/noscript-12.1.1.xpi
+xpi="$extensions/{73a6fe31-595d-460b-a920-fcc0f8843232}.xpi"
+download "$xpi" "$amo/5367052/noscript-13.6.40.xpi"
+verify "$xpi" sha256 3ec7ccb031f06dff971b34814dfe3a658faecc0ad3a8964cdb6dd10195f65b35
 
 echo "Adding standard configs..."
-cp -r preferences/* ../browser/
-cp -r profile/* ../browser/data/
+cp -r "$common"/preferences/* ../browser/ || die "Can't copy preferences"
+cp -r preferences/* ../browser/ || die "Can't copy icons"
+cp -r "$common"/profile/* ../browser/data/ || die "Can't copy profile"
 
-if [ "$language" = "ru" ]; then
-	cp -r profile-ru/* ../browser/data/
-else
-	cp -r profile-en/* ../browser/data/
-fi
+echo "Adding i2pd configs..."
+for path in "$common"/i2pd/*; do
+	name=${path##*/}
+	# Certificates are always updated, configs changed by user are kept
+	[ "$name" = "certificates" ] && rm -rf ../i2pd/certificates
+	[ -e "../i2pd/$name" ] || cp -r "$path" ../i2pd/ || die "Can't copy $name"
+done
 
 echo "Copying Desktop launch scripts..."
 cp -r scripts/* ../browser/
 cp scripts/start-i2pd-browser.desktop ../
 
-echo ... finished
+if [ ! -x "../i2pd/i2pd-$arch" ] && ! command -v i2pd > /dev/null 2>&1; then
+	echo "[Warning] i2pd is not installed. Install it before starting the browser: https://i2pd.readthedocs.io/en/latest/user-guide/install/"
+fi
+
+echo "... finished"

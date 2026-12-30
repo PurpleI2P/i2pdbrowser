@@ -2,6 +2,15 @@ I2Pd Browser Portable builder for Windows
 =====
 This is a script-based builder of I2Pd Browser Portable
 
+Firefox version
+-----
+* Windows 10 and newer: Firefox 153 ESR
+* Windows 7, 8 and 8.1: Firefox 115 ESR, the last branch supporting these systems
+
+Browser language
+-----
+Russian if the regional format of the current Windows user is Russian, otherwise English (US).
+
 How to use
 -----
 1. Build pre-configured Firefox using script `build.cmd` from `build` folder

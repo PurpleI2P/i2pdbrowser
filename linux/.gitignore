@@ -1,3 +1,5 @@
 /browser
 /data
+/i2pd/*
+!/i2pd/i2pd
 /start-i2pd-browser.desktop
